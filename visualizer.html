@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<title>See it in my room | OODS Ceramics</title>
+<meta name="description" content="Upload a photo of your room and lay any OODS Ceramics tile on the floor, wall, ceiling or counter. Or build a 3D room from its measurements.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<div id="head"></div>
+<section class="tight">
+  <div class="wrap">
+    <span class="eyebrow">Room visualizer</span>
+    <h1 style="font-size:clamp(1.8rem,3.4vw,2.6rem)">See it in my room</h1>
+    <div class="tabs" id="modeTabs">
+      <button type="button" data-m="photo" class="on">From a photo</button>
+      <button type="button" data-m="3d">3D room from measurements</button>
+    </div>
+    <div class="vz">
+      <div class="vzstage">
+        <div class="stage" id="photoStage">
+          <div class="empty" id="empty"><h3 style="color:#fff">Add a photo of your room</h3><p>Take one with your phone or upload one, then tap the corners of the floor, wall, ceiling or counter.</p></div>
+          <canvas id="cv" style="display:none"></canvas><canvas id="ov" class="over" style="display:none"></canvas>
+        </div>
+        <div id="roomStage" style="display:none">
+          <div class="viewer tall" id="room3d"><span class="hint">Drag to turn the room. Pinch or scroll to zoom. Look from below for the ceiling.</span></div>
+          <p class="muted" id="roomSum" style="font-size:.84rem;margin-top:8px"></p>
+        </div>
+      </div>
+      <p class="note only-photo" id="help"></p>
+      <div class="panel">
+        <div class="only-photo">
+          <h4>1. Your photo</h4>
+          <div class="chips">
+            <label class="btn sm brass" for="fileCam">Take a photo</label><input id="fileCam" type="file" accept="image/*" capture="environment" hidden>
+            <label class="btn sm" for="fileUp">Upload</label><input id="fileUp" type="file" accept="image/*" hidden>
+            <button class="btn sm ghost" id="sample" type="button">Try a sample</button>
+          </div>
+          <h4>2. Surface</h4>
+          <div class="chips" id="addSurf">
+            <button type="button" data-type="Floor">+ Floor</button><button type="button" data-type="Wall">+ Wall</button><button type="button" data-type="Ceiling">+ Ceiling</button><button type="button" data-type="Counter">+ Counter</button>
+          </div>
+          <div class="surfaces" id="surfList" style="margin-top:8px"></div>
+        </div>
+        <div class="only-3d" style="display:none">
+          <h4>1. Room size</h4>
+          <div class="ctl"><label for="rL">Length (m)</label><input id="rL" type="number" step="0.1" value="4.8"></div>
+          <div class="ctl"><label for="rW">Width (m)</label><input id="rW" type="number" step="0.1" value="3.6"></div>
+          <div class="ctl"><label for="rH">Height (m)</label><input id="rH" type="number" step="0.1" value="2.8"></div>
+          <h4>2. Put the tile on</h4>
+          <div class="chips" id="targets">
+            <button type="button" data-k="floor" class="on">Floor</button><button type="button" data-k="wall">Walls</button><button type="button" data-k="ceiling">Ceiling</button><button type="button" data-clear="1">Clear</button>
+          </div>
+        </div>
+        <h4>3. Tile</h4>
+        <p style="font-size:.84rem;margin:0 0 6px">Selected: <strong id="pickedName">none yet</strong></p>
+        <input id="tq" type="search" placeholder="Search tiles by name, colour or code" style="width:100%;font:inherit;font-size:.86rem;padding:.55em .8em;border:1px solid var(--line);border-radius:10px">
+        <div class="tilepick" id="tilepick"></div>
+        <div class="only-photo">
+          <div id="adj" style="display:none">
+            <h4>4. Adjust</h4>
+            <div class="chips" style="margin:0 0 8px"><button type="button" id="space">More space around the photo</button></div>
+            <div class="ctl"><label for="sw">Width (m)</label><input id="sw" type="number" step="0.1"></div>
+            <div class="ctl"><label for="sd" id="ldepth">Length (m)</label><input id="sd" type="number" step="0.1"></div>
+            <label class="chk"><input type="checkbox" id="autoP" checked> Keep the tiles in proportion to the shape I drew</label>
+            <p class="muted" style="font-size:.76rem;margin:0 0 8px">Tiles look too big or too small? Change the width.</p>
+            <div class="chips" style="margin:8px 0"><button type="button" id="rot">Turn tile 90°</button><button type="button" id="lay">Layout: grid</button><button type="button" id="grout">Grout: light</button></div>
+            <div class="ctl"><label for="shade">Room shadows</label><input id="shade" type="range" min="0" max="100" value="70"></div>
+            <h4>Clean up</h4>
+            <div class="chips" id="tools"><button type="button" data-t="corners" class="on">Move corners</button><button type="button" data-t="erase">Erase over furniture</button><button type="button" data-t="restore">Restore</button></div>
+            <div class="ctl"><label for="brush">Brush size</label><input id="brush" type="range" min="10" max="140" value="40"></div>
+          </div>
+        </div>
+        <h4>Finish</h4>
+        <div class="chips">
+          <button class="btn sm ghost only-photo" id="compare" type="button">Hold to see before</button>
+          <button class="btn sm ghost only-photo" id="save" type="button">Save picture</button>
+          <button class="btn sm brass" id="enq" type="button">Add tiles to enquiry</button>
+        </div>
+        <p class="muted" style="font-size:.76rem;margin:12px 0 0">This is a preview to help you choose. Actual colour, scale and lighting can differ; ask sales for a sample.</p>
+      </div>
+  <div class="calcbox only-3d" style="display:none">
+        <h3>How many tiles do I need?</h3>
+        <p class="muted" style="margin:0;font-size:.84rem">Worked out from the room size and the tiles you put on the floor, walls and ceiling.</p>
+        <div class="calcrow">
+          <label>Extra for cutting and breakage <select id="cWaste"><option value="5">5%</option><option value="10" selected>10%</option><option value="15">15%</option></select></label>
+          <label>Doors and windows on the walls <input id="cOpen" type="number" min="0" step="0.1" value="0"> m²</label>
+        </div>
+        <div id="calcOut"></div>
+        <p class="muted" style="font-size:.78rem;margin:10px 0 0">A guide only. Ask sales to confirm the quantity before you order.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<div id="foot"></div>
+<script src="data/site-config.js"></script>
+<script src="data/products.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/viewer3d.js"></script>
+<script src="assets/js/visualizer.js"></script>
+<script>OODS.layout("visualizer.html");</script>
+</body>
+</html>

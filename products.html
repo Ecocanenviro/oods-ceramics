@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<title>Products | OODS Ceramics</title>
+<meta name="description" content="Browse the OODS Ceramics collection by category, finish and colour.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<div id="head"></div>
+<section class="tight">
+  <div class="wrap">
+    <span class="eyebrow">Products</span>
+    <h1 style="font-size:clamp(1.8rem,3.4vw,2.6rem)">The collection</h1>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search by name or product code" aria-label="Search products">
+      <select id="fCat" aria-label="Category"></select>
+      <select id="fCol" aria-label="Collection"></select>
+      <select id="fFin" aria-label="Finish"></select>
+      <select id="fClr" aria-label="Colour"></select>
+      <select id="fSize" aria-label="Size"></select>
+      <button class="btn ghost sm" id="reset" type="button">Clear</button>
+    </div>
+    <p class="muted" id="count" style="font-size:.86rem"></p>
+    <div class="grid" id="grid"></div>
+    <p style="text-align:center;margin-top:28px"><button class="btn ghost" id="more" type="button">Show more</button></p>
+  </div>
+</section>
+<div id="foot"></div>
+<script src="data/site-config.js"></script>
+<script src="data/products.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+OODS.layout("products.html");
+(function () {
+  var P = OODS.products, PAGE = 48, shown = PAGE, list = [];
+  var $ = function (id) { return document.getElementById(id); };
+  var F = { fCat: ["cat", "All categories"], fCol: ["col", "All collections"], fFin: ["finish", "All finishes"], fClr: ["colour", "All colours"], fSize: ["size", "All sizes"] };
+  function opts(key) {
+    var cat = $("fCat").value, m = {};
+    P.forEach(function (p) { if ((key === "cat" || !cat || p.cat === cat) && p[key]) m[p[key]] = (m[p[key]] || 0) + 1; });
+    var ks = Object.keys(m).sort(); if (key === "cat") ks.sort(function (x, y) { return (x === "Tiles" ? 0 : 1) - (y === "Tiles" ? 0 : 1) || (x < y ? -1 : 1); });
+    return ks.map(function (k) { return [k, m[k]]; });
+  }
+  function fill(id, want) {
+    var o = opts(F[id][0]);
+    $(id).innerHTML = '<option value="">' + F[id][1] + '</option>' + o.map(function (x) { return '<option value="' + OODS.esc(x[0]) + '">' + OODS.esc(x[0]) + ' (' + x[1] + ')</option>'; }).join("");
+    $(id).value = o.some(function (x) { return x[0] === want; }) ? want : "";
+    $(id).style.display = o.length < 2 ? "none" : "";
+  }
+  var colQ = OODS.qs("col"), catQ = OODS.qs("cat");
+  if (!catQ && colQ) { var hit = P.filter(function (p) { return p.col === colQ; })[0]; if (hit) catQ = hit.cat; }
+  fill("fCat", catQ || "");
+  Object.keys(F).forEach(function (id) {
+    if (id !== "fCat") fill(id, OODS.qs(F[id][0]) || "");
+    $(id).onchange = function () {
+      if (id === "fCat") Object.keys(F).forEach(function (o) { if (o !== "fCat") fill(o, ""); });
+      shown = PAGE; run();
+    };
+  });
+  if (OODS.qs("q")) $("q").value = OODS.qs("q");
+  $("q").oninput = function () { shown = PAGE; run(); };
+  $("reset").onclick = function () { $("q").value = ""; $("fCat").value = ""; Object.keys(F).forEach(function (id) { if (id !== "fCat") fill(id, ""); }); shown = PAGE; run(); };
+  $("more").onclick = function () { shown += PAGE; draw(); };
+  function run() {
+    var q = $("q").value.trim().toLowerCase();
+    list = P.filter(function (p) {
+      for (var id in F) { var v = $(id).value; if (v && p[F[id][0]] !== v) return false; }
+      return !q || (p.name + " " + p.id + " " + (p.col || "") + " " + (p.colour || "")).toLowerCase().indexOf(q) >= 0;
+    });
+    draw();
+  }
+  function draw() {
+    $("grid").innerHTML = list.slice(0, shown).map(OODS.card).join("") || '<p class="muted">No products match. Try clearing the filters.</p>';
+    $("count").textContent = list.length + (list.length === 1 ? " product" : " products");
+    $("more").style.display = shown < list.length ? "" : "none";
+  }
+  run();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<title>About us | OODS Ceramics</title>
+<meta name="description" content="OODS Ceramics supplies luxury tiles for homes and projects.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<div id="head"></div>
+<section>
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">About us</span>
+      <h1>Luxury tile suppliers</h1>
+      <p>OODS Ceramics supplies luxury tiles for homes, showrooms and projects. We bring together large-format tiles in marble, stone and onyx looks, so a floor or a wall can be the best-looking thing in the room.</p>
+      <p class="muted">Our collection is chosen design by design. You can see every tile up close, turn it in 3D, and try it in a photo of your own room before you speak to us.</p>
+      <a class="btn brass" href="products.html">Browse the collection</a>
+    </div>
+    <div class="rounded"><img id="aboutImg" alt="A room finished with large-format tiles" loading="lazy"></div>
+  </div>
+</section>
+<section class="band">
+  <div class="wrap">
+    <span class="eyebrow">What we supply</span>
+    <h2>Surfaces for every part of the home</h2>
+    <div class="grid big" style="margin-top:24px">
+      <div class="card"><div class="bd"><h3>Large-format tiles</h3><p class="muted" style="margin:.4em 0 0">Glazed vitrified tiles in generous sizes, for fewer joints and a calmer floor.</p></div></div>
+      <div class="card"><div class="bd"><h3>A finish for every room</h3><p class="muted" style="margin:.4em 0 0">Glossy, matt and carving surfaces, with bookmatch and endless designs whose veins run from tile to tile.</p></div></div>
+      <div class="card"><div class="bd"><h3>Floors, walls and more</h3><p class="muted" style="margin:.4em 0 0">Designs suited to living rooms, kitchens, bathrooms, feature walls and commercial spaces.</p></div></div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <span class="eyebrow">How we work with you</span>
+    <h2>From first look to final choice</h2>
+    <div class="grid big" style="margin-top:24px">
+      <div><h3>1. Shortlist</h3><p class="muted">Filter the collection by finish and colour, and add the designs you like to an enquiry list.</p></div>
+      <div><h3>2. Try it</h3><p class="muted">Use the room visualizer to see a tile on your own floor or wall, or in a 3D room built to your measurements.</p></div>
+      <div><h3>3. Talk to sales</h3><p class="muted">Send us your list. Our sales team will confirm availability, arrange samples and prepare a quotation.</p></div>
+    </div>
+    <p style="margin-top:26px"><a class="btn" href="contact.html">Contact sales</a></p>
+  </div>
+</section>
+<div id="foot"></div>
+<script src="data/site-config.js"></script>
+<script src="data/products.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+OODS.layout("about.html");
+(function () { var r = OODS.products.filter(function (p) { return p.room; }); if (r.length) document.getElementById("aboutImg").src = r[Math.floor(r.length / 2)].room; })();
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<title>OODS Ceramics | Luxury tiles for floors and walls</title>
+<meta name="description" content="OODS Ceramics supplies luxury tiles in large formats. Browse the collection, view every tile in 360 degrees and see it in your own room.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<div id="head"></div>
+
+<div class="hero" id="hero">
+  <div class="wrap">
+    <span class="eyebrow" style="color:#e2c08a">Luxury tile suppliers</span>
+    <h1>Surfaces that<br>make the room.</h1>
+    <p>Large-format tiles in marble, stone and onyx looks, chosen for homes, showrooms and projects. See every design up close, turn it in 3D and try it in your own room.</p>
+    <a class="btn brass" href="products.html">Browse the collection</a>
+    <a class="btn ghost" href="visualizer.html">See it in my room</a>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <span class="eyebrow">Collections</span>
+    <h2>Find your finish</h2>
+    <div class="grid big" id="cols" style="margin-top:26px"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap split">
+    <div class="rounded"><img id="vizImg" alt="A room with our tiles" loading="lazy"></div>
+    <div>
+      <span class="eyebrow">Room visualizer</span>
+      <h2>Try a tile in your own room before you buy</h2>
+      <p class="muted">Take a photo of your floor, wall, ceiling or counter, mark the surface, and lay any tile from the collection on it. Or enter your room size and walk around it in 3D.</p>
+      <a class="btn" href="visualizer.html">Open the visualizer</a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <span class="eyebrow">Selected designs</span>
+    <h2>From the collection</h2>
+    <div class="grid" id="feat" style="margin-top:26px"></div>
+    <p style="margin-top:28px"><a class="btn ghost" href="products.html">View all products</a></p>
+  </div>
+</section>
+
+<section class="dark">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Talk to sales</span>
+      <h2>Tell us about your project</h2>
+      <p class="muted">Add the designs you like to an enquiry list and send it to our sales team for availability, samples and a quotation.</p>
+    </div>
+    <div><a class="btn brass" href="contact.html">Contact sales</a></div>
+  </div>
+</section>
+
+<div id="foot"></div>
+<script src="data/site-config.js"></script>
+<script src="data/products.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+OODS.layout("index.html");
+(function () {
+  var ALL = OODS.products, P = ALL.filter(function (p) { return p.cat === "Tiles"; }), withRoom = P.filter(function (p) { return p.room; });
+  if (!P.length) P = ALL;
+  function pick(arr, n, seed) { var out = [], step = Math.max(1, Math.floor(arr.length / n)); for (var i = seed % step; i < arr.length && out.length < n; i += step) out.push(arr[i]); return out; }
+  var day = Math.floor(Date.now() / 864e5);
+  var C = window.OODS_CONFIG || {};   /* data/site-config.js can name the two home page pictures; without that a different room is shown each day */
+  if (C.hero || withRoom.length) document.getElementById("hero").style.backgroundImage = "url('" + (C.hero || withRoom[day % withRoom.length].room) + "')";
+  if (C.heroSecond || withRoom.length) document.getElementById("vizImg").src = C.heroSecond || withRoom[(day + 7) % withRoom.length].room;
+  var cm = {}; P.forEach(function (p) { if (p.col) cm[p.col] = (cm[p.col] || 0) + 1; });
+  var html = Object.keys(cm).sort().map(function (c) {
+    var s = P.filter(function (p) { return p.col === c; }), sample = s.filter(function (p) { return p.room; })[0] || s[0];
+    return '<a class="colcard" href="products.html?col=' + encodeURIComponent(c) + '" style="background-image:url(\'' + (sample.room || sample.img) + '\')"><div><h3>' + OODS.esc(c) + '</h3><span>' + cm[c] + ' designs</span></div></a>';
+  }).join("");
+  var others = {}; ALL.forEach(function (p) { if (p.cat !== "Tiles") (others[p.cat] = others[p.cat] || []).push(p); });
+  html += Object.keys(others).sort().map(function (c) {
+    var s = others[c], sample = s.filter(function (p) { return p.room; })[0] || s[Math.floor(s.length / 2)];
+    return '<a class="colcard" href="products.html?cat=' + encodeURIComponent(c) + '" style="background-image:url(\'' + (sample.room || sample.img) + '\');background-color:#fff' + (sample.room ? '' : ';background-size:auto 62%;background-position:center 30%') + '"><div><h3>' + OODS.esc(c) + '</h3><span>' + s.length + ' products</span></div></a>';
+  }).join("");
+  document.getElementById("cols").innerHTML = html;
+  document.getElementById("feat").innerHTML = pick(P, 8, day).map(OODS.card).join("");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<title>Gallery | OODS Ceramics</title>
+<meta name="description" content="Rooms finished with tiles from the OODS Ceramics collection.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<div id="head"></div>
+<section class="tight">
+  <div class="wrap">
+    <span class="eyebrow">Gallery</span>
+    <h1 style="font-size:clamp(1.8rem,3.4vw,2.6rem)">Rooms to borrow ideas from</h1>
+    <p class="muted" style="max-width:640px">Each picture shows a design from the collection. Tap one to open the tile.</p>
+    <div class="tabs" id="gf" style="margin-top:18px"></div>
+    <div class="masonry" id="g"></div>
+    <p style="text-align:center;margin-top:20px"><button class="btn ghost" id="more" type="button">Show more</button></p>
+  </div>
+</section>
+<div id="foot"></div>
+<script src="data/site-config.js"></script>
+<script src="data/products.js"></script>
+<script src="data/gallery.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+OODS.layout("gallery.html");
+(function () {
+  var E = OODS.esc, extra = (window.OODS_GALLERY || []).map(function (g) { return { room: g.src, name: g.title || "", col: g.group || "Lifestyle", link: g.link || "" }; });
+  var rooms = extra.concat(OODS.products.filter(function (p) { return p.room; }).map(function (p) { return { room: p.room, name: p.name, col: p.col, link: "product.html?id=" + encodeURIComponent(p.id) }; }));
+  var groups = ["All"]; rooms.forEach(function (r) { if (groups.indexOf(r.col) < 0) groups.push(r.col); });
+  var cur = "All", shown = 30;
+  function draw() {
+    var list = rooms.filter(function (r) { return cur === "All" || r.col === cur; });
+    if (cur === "All") { var mixed = [], step = Math.max(1, Math.floor(list.length / 150)); for (var i = 0; i < list.length; i += step) mixed.push(list[i]); list = mixed; }
+    document.getElementById("g").innerHTML = list.slice(0, shown).map(function (r) { return '<a href="' + E(r.link || r.room) + '"><img loading="lazy" src="' + E(r.room) + '" alt="' + E(r.name) + '">' + (r.name ? '<span>' + E(r.name) + '</span>' : "") + '</a>'; }).join("");
+    document.getElementById("more").style.display = shown < list.length ? "" : "none";
+    document.getElementById("gf").innerHTML = groups.map(function (g) { return '<button type="button" class="' + (g === cur ? "on" : "") + '" data-g="' + E(g) + '">' + E(g) + '</button>'; }).join("");
+  }
+  document.getElementById("gf").onclick = function (e) { var b = e.target.closest("button"); if (b) { cur = b.dataset.g; shown = 30; draw(); } };
+  document.getElementById("more").onclick = function () { shown += 30; draw(); };
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<title>Product | OODS Ceramics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<div id="head"></div>
+<section class="tight">
+  <div class="wrap" id="page"></div>
+</section>
+<section class="band tight" id="more" style="display:none">
+  <div class="wrap"><h2 style="font-size:1.4rem">More from this collection</h2><div class="grid" id="rel" style="margin-top:18px"></div></div>
+</section>
+<div id="foot"></div>
+<script src="data/site-config.js"></script>
+<script src="data/products.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/viewer3d.js"></script>
+<script>
+OODS.layout("products.html");
+(function () {
+  var p = OODS.byId(OODS.qs("id")), E = OODS.esc, page = document.getElementById("page");
+  if (!p || p.hidden) { page.innerHTML = '<h1>Product not found</h1><p><a class="btn" href="products.html">Back to products</a></p>'; return; }
+  document.title = p.name + " " + p.id + " | OODS Ceramics";
+  var tile = p.cat === "Tiles", imgs = [[p.img, tile ? "Tile face" : "Product"]]; if (p.laid) imgs.push([p.laid, "Laid together"]); if (p.room) imgs.push([p.room, tile ? "Room view" : "In use"]); (p.more || []).forEach(function (m) { imgs.push([m, tile ? "More" : "Drawing"]); });
+  page.innerHTML =
+    '<p class="muted" style="font-size:.84rem"><a href="products.html">Products</a> / <a href="products.html?col=' + encodeURIComponent(p.col || "") + '">' + E(p.col || p.cat) + '</a> / ' + E(p.name) + '</p>' +
+    '<div class="pgrid"><div><div class="pmain' + (tile ? "" : " fit") + '"><img id="main" src="' + E(p.img) + '" alt="' + E(p.name) + '"></div>' +
+    '<div class="thumbs">' + imgs.map(function (m, i) { return '<button type="button" class="' + (i ? "" : "on") + '" data-src="' + E(m[0]) + '" title="' + m[1] + '"><img src="' + E(m[0]) + '" alt="' + m[1] + '" loading="lazy"><span>' + m[1] + '</span></button>'; }).join("") + '</div></div>' +
+    '<div><span class="eyebrow">' + E(p.col || p.cat) + '</span><h1 style="font-size:clamp(1.8rem,3.2vw,2.6rem)">' + E(p.name) + '</h1>' +
+    '<p class="muted">Product code ' + E(p.id) + '</p>' + (p.desc ? '<p>' + E(p.desc) + '</p>' : "") +
+    '<div class="actions"><button class="btn brass" id="enq" type="button">Add to enquiry</button>' +
+    (p.cat === "Tiles" ? '<a class="btn" href="visualizer.html?tile=' + encodeURIComponent(p.id) + '">See it in my room</a>' : "") + '<a class="btn ghost" href="contact.html">Contact sales</a></div>' +
+    '<h3 style="margin-top:26px">Specifications</h3><table class="spec">' + OODS.specs(p).map(function (r) { return '<tr><th>' + E(r[0]) + '</th><td>' + E(r[1]) + '</td></tr>'; }).join("") + '</table>' +
+    '<p class="muted" style="font-size:.8rem">' + (tile ? "Natural variation between pieces is part of the design. Ask sales for a sample before you order." : "Ask sales for availability, finishes and delivery.") + '</p></div></div>' +
+    (p.cat === "Tiles" ? '<div style="margin-top:44px"><span class="eyebrow">360° view</span><h2 style="font-size:1.5rem">Turn it around</h2>' +
+      '<div class="tabs" id="vt"><button type="button" class="on" data-m="tile">Tile</button><button type="button" data-m="room">In a room</button></div>' +
+      '<div class="viewer" id="viewer"><span class="hint">Drag to rotate, scroll or pinch to zoom</span></div></div>' : "");
+  Array.prototype.forEach.call(page.querySelectorAll(".thumbs button"), function (b) {
+    b.onclick = function () { document.getElementById("main").src = b.dataset.src; page.querySelectorAll(".thumbs button").forEach(function (x) { x.classList.toggle("on", x === b); }); };
+  });
+  document.getElementById("enq").onclick = function () { OODS.addEnq(p.id); };
+  var el = document.getElementById("viewer"), cur = null;
+  function show(mode) {
+    if (!el) return; if (cur) cur.dispose();
+    if (!OODSViewer.supported()) { OODSViewer.fail(el); return; }
+    cur = mode === "room" ? OODSViewer.room(el, { L: 4.8, W: 3.6, H: 2.8, floor: p, wall: null, ceiling: null }) : OODSViewer.tile(el, p);
+  }
+  if (el) {
+    document.getElementById("vt").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); show(b.dataset.m); };
+    show("tile");
+  }
+  var rel = OODS.products.filter(function (x) { return x.col === p.col && x.id !== p.id; });
+  if (rel.length) {
+    var start = Math.max(0, rel.findIndex(function (x) { return x.name > p.name; }));
+    document.getElementById("rel").innerHTML = rel.slice(start, start + 4).concat(rel.slice(0, 4)).slice(0, 4).map(OODS.card).join("");
+    document.getElementById("more").style.display = "";
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<title>Contact sales | OODS Ceramics</title>
+<meta name="description" content="Send your enquiry list to the OODS Ceramics sales team for availability, samples and a quotation.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<div id="head"></div>
+<section class="tight">
+  <div class="wrap">
+    <span class="eyebrow">Contact sales</span>
+    <h1 style="font-size:clamp(1.8rem,3.4vw,2.6rem)">Tell us what you need</h1>
+    <div class="split" style="align-items:start;margin-top:22px">
+      <form id="f" class="panel" onsubmit="return false">
+        <div class="row2">
+          <div class="field"><label for="n">Your name</label><input id="n" required autocomplete="name"></div>
+          <div class="field"><label for="ph">Phone or WhatsApp</label><input id="ph" required autocomplete="tel" inputmode="tel"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="em">Email (optional)</label><input id="em" type="email" autocomplete="email"></div>
+          <div class="field"><label for="ci">City</label><input id="ci" autocomplete="address-level2"></div>
+        </div>
+        <div class="field"><label for="ty">I am a</label><select id="ty"><option>Home owner</option><option>Architect or designer</option><option>Builder or contractor</option><option>Dealer</option><option>Other</option></select></div>
+        <div class="field"><label for="ms">Message</label><textarea id="ms" placeholder="Area to cover, rooms, timeline, or anything else we should know"></textarea></div>
+        <div class="actions">
+          <button class="btn brass" id="wa" type="button">Send on WhatsApp</button>
+          <button class="btn" id="mail" type="button">Send by email</button>
+        </div>
+        <p class="note" id="setup" style="display:none">Sales contact details have not been added to this site yet.</p>
+      </form>
+      <div>
+        <h3>Your enquiry list</h3>
+        <div id="list"></div>
+        <p style="margin-top:14px"><a class="btn ghost sm" href="products.html">Add more products</a></p>
+        <div id="direct" style="margin-top:28px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<div id="foot"></div>
+<script src="data/site-config.js"></script>
+<script src="data/products.js"></script>
+<script src="assets/js/site.js"></script>
+<script>
+OODS.layout("contact.html");
+(function () {
+  var C = OODS.cfg, E = OODS.esc, $ = function (id) { return document.getElementById(id); };
+  function items() { return OODS.enq().map(OODS.byId).filter(Boolean); }
+  function draw() {
+    var it = items(), N = OODS.notes();
+    $("list").innerHTML = it.length ? it.map(function (p) {
+      return '<div class="surfaces"><div class="s" style="cursor:default;margin-bottom:6px"><img src="' + E(p.th || p.img) + '" alt="" style="width:64px;height:32px;object-fit:cover;border-radius:4px"><span><a href="product.html?id=' + encodeURIComponent(p.id) + '">' + E(p.name) + '</a><br><small class="muted">' + E(p.id + " · " + (p.col || p.cat) + " · " + (p.size || "")) + (N[p.id] ? "<br>" + E(N[p.id]) : "") + '</small></span><button type="button" data-id="' + E(p.id) + '" title="Remove">&times;</button></div></div>';
+    }).join("") : '<p class="muted">No products yet. Use "Add to enquiry" on any product page.</p>';
+  }
+  $("list").onclick = function (e) { var b = e.target.closest("button[data-id]"); if (b) { OODS.delEnq(b.dataset.id); draw(); } };
+  function text() {
+    var it = items(), L = ["Enquiry from the OODS Ceramics website", "Name: " + $("n").value, "Phone: " + $("ph").value];
+    if ($("em").value) L.push("Email: " + $("em").value); if ($("ci").value) L.push("City: " + $("ci").value); L.push("I am a: " + $("ty").value);
+    if (it.length) { L.push("", "Products:"); var N = OODS.notes(); it.forEach(function (p) { L.push("- " + p.id + " " + p.name + " (" + (p.col || p.cat) + (p.size ? ", " + p.size : "") + ")" + (N[p.id] ? " - " + N[p.id] : "")); }); }
+    if ($("ms").value) L.push("", "Message: " + $("ms").value);
+    return L.join("\n");
+  }
+  function ok() { if (!$("n").value.trim() || !$("ph").value.trim()) { OODS.toast("Please add your name and phone number"); return false; } return true; }
+  $("wa").onclick = function () { if (ok()) window.open(OODS.waLink(text()), "_blank", "noopener"); };
+  $("mail").onclick = function () { if (ok()) location.href = "mailto:" + C.email + "?subject=" + encodeURIComponent("Website enquiry from " + $("n").value) + "&body=" + encodeURIComponent(text()); };
+  if (!C.whatsapp) $("wa").style.display = "none"; if (!C.email) $("mail").style.display = "none";
+  if (!C.whatsapp && !C.email) $("setup").style.display = "";
+  var d = [C.phone ? "<p><strong>Phone</strong><br><a href='tel:" + E(C.phone) + "'>" + E(C.phone) + "</a></p>" : "", C.email ? "<p><strong>Email</strong><br><a href='mailto:" + E(C.email) + "'>" + E(C.email) + "</a></p>" : "", C.address ? "<p><strong>Visit us</strong><br>" + E(C.address) + "</p>" : "", C.hours ? "<p><strong>Hours</strong><br>" + E(C.hours) + "</p>" : ""].join("");
+  $("direct").innerHTML = d ? "<h3>Reach us directly</h3>" + d : "";
+  draw();
+})();
+</script>
+</body>
+</html>
