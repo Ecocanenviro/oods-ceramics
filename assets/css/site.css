@@ -151,6 +151,43 @@ table.spec th{font-weight:500;width:44%;color:var(--ink2)}
 .copy{border-top:1px solid #333;margin-top:34px;padding-top:18px;font-size:.78rem;color:#9c958a}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.7em 1.3em;border-radius:999px;font-size:.86rem;z-index:120;opacity:0;pointer-events:none;transition:.25s}
 .toast.on{opacity:1}
+/* WhatsApp chat button and panel (shown once data/site-config.js has a whatsapp number) */
+:root{--wa:#1a7a50;--wa-d:#14633f}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wa-fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:60;display:inline-flex;align-items:center;gap:.55em;height:52px;padding:0 1.3em 0 1.1em;border:0;border-radius:999px;background:var(--wa);color:#fff;font:inherit;font-weight:500;font-size:.92rem;line-height:1;cursor:pointer;box-shadow:0 10px 26px rgba(16,60,40,.3);-webkit-tap-highlight-color:transparent;transition:background .2s,transform .2s}
+@media(hover:hover){.wa-fab:hover{background:var(--wa-d);transform:translateY(-2px)}}
+.wa-fab:focus-visible,.wa-box :focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.wa-fab svg{flex:0 0 auto}
+.wa-fab .s{display:none}
+.wa-box{position:fixed;right:18px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:61;width:344px;max-width:calc(100vw - 24px);max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 22px 60px rgba(0,0,0,.28);animation:waIn .18s ease}
+.wa-box[hidden]{display:none}
+.wa-box:focus{outline:0}
+@keyframes waIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.wa-top{display:flex;align-items:center;gap:12px;padding:14px 12px 14px 16px;background:var(--wa);color:#fff}
+.wa-top div{flex:1;min-width:0}
+.wa-top strong{display:block;font-weight:500;font-size:1rem;line-height:1.25}
+.wa-top span{display:block;font-size:.78rem;opacity:.92}
+.wa-top button{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:1.3rem;line-height:1;cursor:pointer}
+.wa-top button:hover{background:rgba(255,255,255,.3)}
+.wa-body{padding:14px 16px 16px;overflow:auto;background:var(--paper)}
+.wa-hi{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:.55em .9em;font-size:.88rem;margin:0 0 12px}
+.wa-body .chips{margin:0 0 10px}
+.wa-body textarea{display:block;width:100%;min-height:96px;resize:vertical;font:inherit;font-size:.9rem;line-height:1.45;padding:.65em .8em;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.wa-body .chk{margin:10px 0 0}
+.wa-body .chk input{accent-color:var(--brass);width:16px;height:16px;margin:0}
+.wa-go{display:flex;width:100%;margin-top:12px;background:var(--wa);border-color:var(--wa)}
+.wa-go:hover{background:var(--wa-d);border-color:var(--wa-d)}
+.wa-small{font-size:.74rem;color:var(--ink2);margin:8px 0 0;text-align:center}
+@media(max-width:1100px){.has-wa .site-foot{padding-bottom:92px}}   /* keeps the last line of the footer clear of the button */
+@media(max-width:600px){
+  .wa-fab{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));height:48px;font-size:.88rem;padding:0 1.1em 0 .95em}
+  .wa-fab .l{display:none}.wa-fab .s{display:inline}
+  .wa-box{left:12px;right:12px;width:auto;max-width:none;bottom:calc(70px + env(safe-area-inset-bottom,0px));max-height:calc(100vh - 86px);max-height:calc(100dvh - 86px)}
+  .wa-body textarea{font-size:16px}   /* stops phones zooming in when the box is tapped */
+  .has-wa .toast{bottom:72px}
+}
+@media(prefers-reduced-motion:reduce){.wa-box{animation:none}.wa-fab{transition:none}}
+@media print{.wa-fab,.wa-box{display:none!important}}
 /* admin */
 table.adm{width:100%;border-collapse:collapse;font-size:.84rem;background:#fff}
 table.adm th,table.adm td{border-bottom:1px solid var(--line);padding:.45em .6em;text-align:left}

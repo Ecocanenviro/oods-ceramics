@@ -55,6 +55,65 @@
           '<div class="copy">&copy; ' + new Date().getFullYear() + ' ' + esc(C.company || "OODS Ceramics") + '. Colours on screen can differ slightly from the actual tile; please ask for a sample.</div></div></footer>';
       }
       O.badge();
+      O.chat();
+    },
+    /* Floating "Chat on WhatsApp" button with a small panel. layout() adds it to every page except the contact page,
+       and only when data/site-config.js has a whatsapp number, so there is never a button that leads nowhere. */
+    chat: function () {
+      var n = (C.whatsapp || "").replace(/\D/g, "");
+      if (!n || document.getElementById("waFab")) return;
+      if (/(^|\/)contact\.html$/i.test(location.pathname)) return;   // the contact page has its own "Send on WhatsApp" button; a second one would sit on top of it
+      var p = /(^|\/)product\.html$/i.test(location.pathname) ? O.byId(O.qs("id")) : null;
+      if (p && p.hidden) p = null;
+      var who = "Hello " + (C.company || "OODS Ceramics") + ", ", item = p ? p.name + " (" + p.id + (p.size ? ", " + p.size : "") + ")" : "";
+      var topics = p ? [
+        ["About this tile", who + "I would like to know more about " + item + "."],
+        ["Ask for a sample", who + "I would like to ask for a sample of " + item + "."],
+        ["Get a quotation", who + "I would like a quotation for " + item + ". Area to cover: "]
+      ] : [
+        ["Help me choose", who + "please help me choose a tile. It is for: "],
+        ["Ask for a sample", who + "I would like to ask for a sample of: "],
+        ["Get a quotation", who + "I would like a quotation. Tiles and area to cover: "]
+      ];
+      var bubble = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M5 4.5h14A2.5 2.5 0 0 1 21.5 7v8a2.5 2.5 0 0 1-2.5 2.5h-8.6L6 21v-3.5H5A2.5 2.5 0 0 1 2.5 15V7A2.5 2.5 0 0 1 5 4.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="8.3" cy="11" r="1.15" fill="currentColor"/><circle cx="12" cy="11" r="1.15" fill="currentColor"/><circle cx="15.7" cy="11" r="1.15" fill="currentColor"/></svg>';
+      var holder = document.createElement("div");
+      holder.innerHTML =
+        '<button type="button" class="wa-fab" id="waFab" aria-expanded="false" aria-controls="waBox">' + bubble + '<span class="l">Chat on WhatsApp</span><span class="s">WhatsApp</span></button>' +
+        '<div class="wa-box" id="waBox" role="dialog" aria-labelledby="waTitle" tabindex="-1" hidden>' +
+        '<div class="wa-top"><div><strong id="waTitle">' + esc(C.company || "OODS Ceramics") + '</strong><span>Chat with our sales team on WhatsApp</span></div><button type="button" id="waClose" aria-label="Close">&times;</button></div>' +
+        '<div class="wa-body"><p class="wa-hi">Hello! How can we help with your tiles?</p>' +
+        '<div class="chips" id="waTopics">' + topics.map(function (t, i) { return '<button type="button" data-i="' + i + '"' + (i ? "" : ' class="on"') + '>' + esc(t[0]) + '</button>'; }).join("") + '</div>' +
+        '<label class="sr" for="waMsg">Your message</label><textarea id="waMsg" rows="4"></textarea>' +
+        '<label class="chk" id="waListRow" style="display:none"><input type="checkbox" id="waList" checked><span>Add my enquiry list (<span id="waListN"></span>)</span></label>' +
+        '<a class="btn wa-go" id="waGo" target="_blank" rel="noopener">Open WhatsApp</a>' +
+        '<p class="wa-small">Opens WhatsApp with this message ready to send.</p></div></div>';
+      var fab = holder.firstChild, box = fab.nextSibling;
+      document.body.appendChild(fab); document.body.appendChild(box); document.body.classList.add("has-wa");
+      var $ = function (id) { return document.getElementById(id); }, msg = $("waMsg"), go = $("waGo");
+      msg.value = topics[0][1];
+      function sync() {   // keeps the link in step with the message and the enquiry list
+        var a = O.enq().map(O.byId).filter(function (x) { return x && !x.hidden; }), t = msg.value.replace(/\s+$/, "");
+        $("waListRow").style.display = a.length ? "" : "none";
+        $("waListN").textContent = a.length + (a.length === 1 ? " product" : " products");
+        if (a.length && $("waList").checked) t += (t ? "\n\n" : "") + "My enquiry list:\n" + a.slice(0, 25).map(function (x) { return "- " + x.id + " " + x.name + (x.size ? " (" + x.size + ")" : ""); }).join("\n") + (a.length > 25 ? "\nand " + (a.length - 25) + " more" : "");
+        go.href = O.waLink(t);
+      }
+      function open(yes) {
+        box.hidden = !yes; fab.setAttribute("aria-expanded", yes ? "true" : "false");
+        if (yes) { sync(); box.focus(); } else fab.focus();
+      }
+      fab.onclick = function () { open(box.hidden); };
+      $("waClose").onclick = function () { open(false); };
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) open(false); });
+      $("waTopics").onclick = function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        Array.prototype.forEach.call(this.querySelectorAll("button"), function (x) { x.classList.toggle("on", x === b); });
+        msg.value = topics[+b.dataset.i][1]; sync();
+        if (/:\s$/.test(msg.value)) { msg.focus(); try { msg.setSelectionRange(msg.value.length, msg.value.length); } catch (err) { } }   // these ones wait for the customer to finish the sentence
+      };
+      msg.oninput = sync; $("waList").onchange = sync;
+      go.addEventListener("pointerdown", sync); go.addEventListener("focus", sync);
+      sync();
     }
   };
 })();
