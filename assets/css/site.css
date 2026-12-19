@@ -151,6 +151,18 @@ table.spec th{font-weight:500;width:44%;color:var(--ink2)}
 .copy{border-top:1px solid #333;margin-top:34px;padding-top:18px;font-size:.78rem;color:#9c958a}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.7em 1.3em;border-radius:999px;font-size:.86rem;z-index:120;opacity:0;pointer-events:none;transition:.25s}
 .toast.on{opacity:1}
+/* "See it in my room": the small status line while the floor is being found */
+.aichip{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:.65em;max-width:calc(100% - 24px);padding:.55em 1em;border-radius:999px;background:rgba(39,39,39,.9);color:#fff;font-size:.84rem;line-height:1.25;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none}
+.aichip[hidden]{display:none}
+.aichip .dot{flex:0 0 auto;width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:aiSpin .8s linear infinite}
+.aichip .bar{flex:0 0 64px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden}
+.aichip .bar i{display:block;height:100%;width:0;background:var(--brass);transition:width .2s}
+@keyframes aiSpin{to{transform:rotate(360deg)}}
+.aitap{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:.84rem}
+.aitap span{color:var(--ink2)}
+.aitap button{font:inherit;font-size:.84rem;padding:.45em 1em;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.aitap button.on{background:var(--brass);border-color:var(--brass);color:#fff}
+@media(prefers-reduced-motion:reduce){.aichip .dot{animation:none}}
 /* WhatsApp chat button and panel (shown once data/site-config.js has a whatsapp number) */
 :root{--wa:#1a7a50;--wa-d:#14633f}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -215,6 +227,7 @@ table.calc strong{font-size:1.06rem}
   .vzstage{position:sticky;top:var(--head);z-index:6;margin:0 calc(-1 * var(--pad));background:var(--paper);box-shadow:0 8px 16px -10px rgba(0,0,0,.35)}
   .vzstage .stage,.vzstage .viewer{border-radius:0;border-left:0;border-right:0}
   .vzstage #roomSum{padding:4px var(--pad) 6px;margin:0}
+  .vzstage .aitap{margin:0;padding:8px var(--pad)}
   .stage{min-height:190px}
   .stage canvas{max-height:46vh;width:auto}
   .viewer.tall{height:42vh;min-height:250px}

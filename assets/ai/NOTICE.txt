@@ -1,0 +1,28 @@
+OODS Ceramics website: the floor finder used by "See it in my room"
+====================================================================
+
+The files in this folder let the website find the floor in a visitor's room photo. They run inside the
+visitor's own browser; no photo is sent anywhere.
+
+Third-party software and models included in this folder
+--------------------------------------------------------
+
+1. ONNX Runtime Web 1.31.1
+   Files: ort.wasm.min.js, ort-wasm-simd-threaded.mjs, ort-wasm-simd-threaded.wasm (unchanged)
+   Copyright (c) Microsoft Corporation. Licensed under the MIT License (see LICENSE-MIT.txt).
+   https://github.com/microsoft/onnxruntime
+
+2. MobileSAM model
+   Files: sam-enc.bin.txt, sam-dec.bin.txt, enc512.onnx.txt, enc1024.onnx.txt, dec512.onnx.txt, dec1024.onnx.txt
+   From "Faster Segment Anything: Towards Lightweight SAM for Mobile Applications" (Zhang and others, 2023),
+   https://github.com/ChaoningZhang/MobileSAM, licensed under the Apache License 2.0 (see LICENSE-APACHE-2.0.txt).
+   MobileSAM builds on:
+     - Segment Anything, Meta Platforms, Inc., Apache License 2.0, https://github.com/facebookresearch/segment-anything
+     - TinyViT, Microsoft, MIT License, https://github.com/microsoft/Cream/tree/main/TinyViT
+
+   Changes made for this website (December 2026): the published weights (weights/mobile_sam.pt) were converted
+   to ONNX for picture sizes of 512 and 1024 pixels; the mask decoder was exported to answer several points at
+   once and to return its masks at low resolution; the weights are stored as 8-bit whole numbers with one scale
+   per channel and are shared by both sizes; and every file is written out as base64 text.
+
+Everything else in this folder (worker.js) was written for OODS Ceramics.
