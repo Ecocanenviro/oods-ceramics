@@ -6,7 +6,7 @@ window.OODS_CONFIG = {
   heroSecond: "images/products/OC-1328_r.jpg",  // picture beside "Try a tile in your own room"; leave "" for a different one each day
   phone: "",      // shown on the site, e.g. "+91 98765 43210"
   whatsapp: "919843139200",   // digits only with country code, e.g. "919876543210". Once this is filled in, the "Chat on WhatsApp" button appears on every page
-  email: "admin@oods.shop",      // shown in the footer and on the contact page, and used by "Send by email"
+  email: "sales@oods.shop",      // shown in the footer and on the contact page, and used by "Send by email"
   address: "",    // showroom or office address
   hours: ""       // e.g. "Mon to Sat, 9:30 am to 7 pm"
 };
