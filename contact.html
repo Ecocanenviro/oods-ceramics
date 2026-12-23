@@ -19,19 +19,23 @@
     <div class="split" style="align-items:start;margin-top:22px">
       <form id="f" class="panel" onsubmit="return false">
         <div class="row2">
-          <div class="field"><label for="n">Your name</label><input id="n" required autocomplete="name"></div>
-          <div class="field"><label for="ph">Phone or WhatsApp</label><input id="ph" required autocomplete="tel" inputmode="tel"></div>
+          <div class="field"><label for="n">Your name</label><input id="n" autocomplete="name"></div>
+          <div class="field"><label for="ph">Phone or WhatsApp</label><input id="ph" type="tel" autocomplete="tel" inputmode="tel"></div>
         </div>
         <div class="row2">
-          <div class="field"><label for="em">Email (optional)</label><input id="em" type="email" autocomplete="email"></div>
-          <div class="field"><label for="ci">City</label><input id="ci" autocomplete="address-level2"></div>
+          <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email"></div>
+          <div class="field"><label for="ty">I am a</label><select id="ty"></select></div>
         </div>
-        <div class="field"><label for="ty">I am a</label><select id="ty"><option>Home owner</option><option>Architect or designer</option><option>Builder or contractor</option><option>Dealer</option><option>Other</option></select></div>
+        <div class="row2">
+          <div class="field"><label for="co">Company <span class="opt">(optional)</span></label><input id="co" autocomplete="organization"></div>
+          <div class="field"><label for="ci">City <span class="opt">(optional)</span></label><input id="ci" autocomplete="address-level2"></div>
+        </div>
         <div class="field"><label for="ms">Message</label><textarea id="ms" placeholder="Area to cover, rooms, timeline, or anything else we should know"></textarea></div>
         <div class="actions">
-          <a class="btn brass" id="wa" target="_blank" rel="noopener">Send on WhatsApp</a>
-          <a class="btn" id="mail">Send by email</a>
+          <a class="btn brass off" id="wa" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
+          <button class="btn off" id="mail" type="button">Send by email</button>
         </div>
+        <p class="sendmsg" id="sent" role="status" aria-live="polite" hidden></p>
         <p class="muted" id="how" style="font-size:.8rem;margin:0">Opens WhatsApp or your email app with this enquiry written out, ready for you to send.</p>
         <p class="note" id="setup" style="display:none">Sales contact details have not been added to this site yet.</p>
       </form>
@@ -39,7 +43,7 @@
         <h3>Your enquiry list</h3>
         <div id="list"></div>
         <p style="margin-top:14px"><a class="btn ghost sm" href="products.html">Add more products</a></p>
-        <div id="direct" style="margin-top:28px"></div>
+        <div id="visit" style="margin-top:28px"></div>
       </div>
     </div>
   </div>
@@ -60,23 +64,97 @@ OODS.layout("contact.html");
     }).join("") : '<p class="muted">No products yet. Use "Add to enquiry" on any product page.</p>';
   }
   $("list").onclick = function (e) { var b = e.target.closest("button[data-id]"); if (b) { OODS.delEnq(b.dataset.id); draw(); } };
+  /* The customer's details. The same rules as the WhatsApp panel on the other pages (OODS.whoGap in site.js): what must be
+     filled in for each way of sending is set by enquiryNeeds in data/site-config.js (on WhatsApp the email address is
+     optional; "Send by email" needs it, because that is where the reply goes). Company and city are always optional. */
+  var W = { name: "n", phone: "ph", email: "em", kind: "ty", company: "co", city: "ci" }, keys = Object.keys(W), saved = OODS.who();
+  var needW = OODS.needs("whatsapp"), needE = OODS.needs("email");
+  var direct = OODS.recording();   // "Send by email" goes straight from this page to the sales team; without the address in the settings it opens the email program, as it used to
+  $("ty").innerHTML = '<option value="">Choose one</option>' + OODS.kinds.map(function (k) { return "<option>" + E(k) + "</option>"; }).join("");
+  ["name", "phone", "email", "kind"].forEach(function (k) {
+    var el = $(W[k]), w = !C.whatsapp || needW.indexOf(k) >= 0, m = !C.email || needE.indexOf(k) >= 0;
+    var note = w && m ? "" : !w && !m ? "(optional)" : m ? "(optional on WhatsApp)" : "(optional by email)";
+    el.required = w && m;
+    if (note) el.parentNode.querySelector("label").insertAdjacentHTML("beforeend", ' <span class="opt">' + note + '</span>');
+  });
+  keys.forEach(function (k) { if (saved[k]) $(W[k]).value = saved[k]; });   // typed before, here or in the WhatsApp panel: filled in again
+  function who() { var w = {}; keys.forEach(function (k) { w[k] = $(W[k]).value.trim(); }); return w; }
+  var marked = null;   // the box outlined after a button was pressed too early, and for which button: [box, channel]
+  function mark(gap, channel) { marked = gap ? [gap[0], channel] : null; keys.forEach(function (k) { $(W[k]).parentNode.classList.toggle("bad", !!gap && gap[0] === k); }); }
+  function ready() {   // each send button looks switched off until its own details are in; pressed early, it says what is missing
+    var w = who(), gap = { whatsapp: OODS.whoGap(w, "whatsapp"), email: OODS.whoGap(w, "email") }, still = marked && gap[marked[1]];
+    $("wa").classList.toggle("off", !!gap.whatsapp); $("mail").classList.toggle("off", !!gap.email);
+    if (marked && !(still && still[0] === marked[0])) mark(null);   // the outlined box has been put right
+    return gap;
+  }
   function text() {
-    var it = items(), L = ["Enquiry from the OODS Ceramics website", "Name: " + $("n").value, "Phone: " + $("ph").value];
-    if ($("em").value) L.push("Email: " + $("em").value); if ($("ci").value) L.push("City: " + $("ci").value); L.push("I am a: " + $("ty").value);
+    var it = items(), L = ["Enquiry from the OODS Ceramics website"].concat(OODS.whoLines(who()));
     if (it.length) { L.push("", "Products:"); var N = OODS.notes(); it.forEach(function (p) { L.push("- " + p.id + " " + p.name + " (" + (p.col || p.cat) + (p.size ? ", " + p.size : "") + ")" + (N[p.id] ? " - " + N[p.id] : "")); }); }
     if ($("ms").value) L.push("", "Message: " + $("ms").value);
     return L.join("\n");
   }
-  function ok() { if (!$("n").value.trim() || !$("ph").value.trim()) { OODS.toast("Please add your name and phone number"); return false; } return true; }
-  /* Both buttons are ordinary links, so they work in every browser and app; the link is filled in at the moment it is pressed. */
-  $("wa").href = OODS.waLink("Enquiry from the OODS Ceramics website") || "#";
-  $("wa").onclick = function (e) { if (!ok()) { e.preventDefault(); return; } this.href = OODS.waLink(text()); };
-  $("mail").href = "mailto:" + (C.email || "");
-  $("mail").onclick = function (e) { if (!ok()) { e.preventDefault(); return; } this.href = "mailto:" + C.email + "?subject=" + encodeURIComponent("Website enquiry from " + $("n").value.trim()) + "&body=" + encodeURIComponent(text()); };
+  function ok(channel) {   // says what is missing and goes to that box; once everything is in, the details are remembered on this device
+    var gap = ready()[channel], w = who();
+    if (gap) {
+      mark(gap, channel); $(W[gap[0]]).focus();
+      OODS.toast(channel === "email" && gap[0] === "email" && !w.email ? "Please add your email address: that is where we reply" : gap[1]);
+      return false;
+    }
+    mark(null); OODS.setWho(w); return true;
+  }
+  /* What goes to the sales team's own system (OODS.record and OODS.send in site.js): the message, and what the room
+     calculator worked out for each product on the list. */
+  function parcel() {
+    var it = items(), N = OODS.notes(), L = [], notes = it.filter(function (p) { return N[p.id]; });
+    if ($("ms").value.trim()) L.push($("ms").value.trim());
+    if (notes.length) { if (L.length) L.push(""); L.push("Notes on the products:"); notes.forEach(function (p) { L.push("- " + p.id + " " + p.name + ": " + N[p.id]); }); }
+    return { message: L.join("\n") || (it.length ? "" : "No message typed."), codes: it.map(function (p) { return p.id; }) };
+  }
+  function say(kind, words, more) {   // the line under the buttons: "ok" or "bad"; no kind hides it
+    var box = $("sent"); box.textContent = ""; box.hidden = !kind; box.className = "sendmsg" + (kind ? " " + kind : "");
+    var t = document.getElementById("toast"); if (t) t.classList.remove("on");   // an earlier short message must not sit on top of this one
+    if (!kind) return;
+    box.appendChild(document.createTextNode(words));
+    if (more && C.email) {
+      var a = document.createElement("a"); a.href = "mailto:" + C.email; a.textContent = C.email;
+      box.appendChild(document.createTextNode(" You can also write to us at ")); box.appendChild(a); box.appendChild(document.createTextNode("."));
+    }
+    if (box.scrollIntoView) box.scrollIntoView({ block: "nearest" });   // on a small screen it may be below the edge
+  }
+  /* "Send on WhatsApp" is an ordinary link, filled in at the moment it is pressed, so it works in every browser and app.
+     A copy goes to the sales team at the same moment, so the enquiry is on record even if it is never sent from WhatsApp. */
+  $("wa").onclick = function (e) {
+    if (!ok("whatsapp")) { this.href = "#"; e.preventDefault(); return; }
+    var x = parcel(); this.href = OODS.waLink(text()); OODS.record(who(), x.message, x.codes, "whatsapp");
+  };
+  /* "Send by email" sends the enquiry to the sales team straight from this page: no email program opens, and the page says
+     whether it arrived. The reply comes to the email address typed above, which is why this button needs one. */
+  var sending = false;
+  $("mail").onclick = function () {
+    var b = this, w, x;
+    if (sending || !ok("email")) return;
+    w = who(); x = parcel();
+    if (!direct) {   // no sales system set: write the email in the customer's own email program, through an ordinary link
+      var a = document.createElement("a"); a.href = "mailto:" + C.email + "?subject=" + encodeURIComponent("Website enquiry from " + w.name) + "&body=" + encodeURIComponent(text());
+      a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove(); return;
+    }
+    sending = true; b.disabled = true; b.textContent = "Sending\u2026"; say("");
+    OODS.send(w, x.message, x.codes, "email").then(function (r) {
+      sending = false; b.disabled = false; b.textContent = "Send by email";
+      if (r.ok) say("ok", "Thank you, " + w.name + ". Your enquiry has reached our sales team. We will reply to " + w.email + ".");
+      else if (r.fix) say("bad", r.why);
+      else say("bad", (r.why || "We could not send your enquiry just now.") + (C.whatsapp ? " Please try again in a moment, or use \u201cSend on WhatsApp\u201d." : " Please try again in a moment."), true);
+    });
+  };
+  if (direct) $("how").textContent = (C.whatsapp ? "\u201cSend on WhatsApp\u201d opens WhatsApp with your enquiry written out, ready to send. " : "") +
+    "\u201cSend by email\u201d sends it to our sales team straight from this page, and we reply by email." + (C.whatsapp ? " Either way, your details go to our sales team so we can follow up." : "");
+  $("f").addEventListener("input", function () { if (!sending && $("sent").className.indexOf(" ok") > 0) say(""); ready(); });   // what was sent is no longer what is in the boxes
+  $("f").addEventListener("change", ready); ready();
   if (!C.whatsapp) $("wa").style.display = "none"; if (!C.email) $("mail").style.display = "none";
   if (!C.whatsapp && !C.email) { $("setup").style.display = ""; $("how").style.display = "none"; }
-  var d = [C.phone ? "<p><strong>Phone</strong><br><a href='tel:" + E(C.phone) + "'>" + E(C.phone) + "</a></p>" : "", C.email ? "<p><strong>Email</strong><br><a href='mailto:" + E(C.email) + "'>" + E(C.email) + "</a></p>" : "", C.address ? "<p><strong>Visit us</strong><br>" + E(C.address) + "</p>" : "", C.hours ? "<p><strong>Hours</strong><br>" + E(C.hours) + "</p>" : ""].join("");
-  $("direct").innerHTML = d ? "<h3>Reach us directly</h3>" + d : "";
+  /* A showroom address and opening hours, once they are in the settings. Enquiries go through the form above, so that
+     each one reaches the sales team: no phone number or email address is listed here. */
+  $("visit").innerHTML = [C.address ? "<p><strong>Visit us</strong><br>" + E(C.address) + "</p>" : "", C.hours ? "<p><strong>Hours</strong><br>" + E(C.hours) + "</p>" : ""].join("");
   draw();
 })();
 </script>

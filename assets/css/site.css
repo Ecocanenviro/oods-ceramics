@@ -181,24 +181,49 @@ table.spec th{font-weight:500;width:44%;color:var(--ink2)}
 .wa-top span{display:block;font-size:.78rem;opacity:.92}
 .wa-top button{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:1.3rem;line-height:1;cursor:pointer}
 .wa-top button:hover{background:rgba(255,255,255,.3)}
-.wa-body{padding:14px 16px 16px;overflow:auto;background:var(--paper)}
+.wa-body{flex:1 1 auto;min-height:0;padding:14px 16px 14px;overflow:auto;background:var(--paper)}
 .wa-hi{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:.55em .9em;font-size:.88rem;margin:0 0 12px}
 .wa-body .chips{margin:0 0 10px}
-.wa-body textarea{display:block;width:100%;min-height:96px;resize:vertical;font:inherit;font-size:.9rem;line-height:1.45;padding:.65em .8em;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.wa-body textarea{display:block;width:100%;min-height:74px;resize:vertical;font:inherit;font-size:.9rem;line-height:1.45;padding:.65em .8em;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 .wa-body .chk{margin:10px 0 0}
 .wa-body .chk input{accent-color:var(--brass);width:16px;height:16px;margin:0}
-.wa-go{display:flex;width:100%;margin-top:12px;background:var(--wa);border-color:var(--wa)}
+.wa-go{display:flex;width:100%;background:var(--wa);border-color:var(--wa)}
 .wa-go:hover{background:var(--wa-d);border-color:var(--wa-d)}
 .wa-small{font-size:.74rem;color:var(--ink2);margin:8px 0 0;text-align:center}
+/* the customer's details: asked for before the message can go; the send button stays in view while the boxes above scroll */
+.wa-who{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:12px}
+.wa-who[hidden],.wa-as[hidden]{display:none}
+.wa-h{grid-column:1/-1;margin:0;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);font-weight:500}
+.wa-f{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:.74rem;color:var(--ink2);cursor:text}
+.wa-f.wide{grid-column:1/-1}
+.wa-f em,.opt{font-style:normal;font-weight:400;opacity:.8}
+.wa-f input,.wa-f select{width:100%;min-width:0;font:inherit;font-size:.88rem;line-height:1.3;padding:.5em .65em;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.wa-f.bad input,.wa-f.bad select,.field.bad input,.field.bad select{border-color:#b3261e;box-shadow:0 0 0 1px #b3261e}
+.wa-as{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:.55em .8em;background:#fff;border:1px solid var(--line);border-radius:10px;font-size:.82rem}
+.wa-as span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-as strong{font-weight:500}
+.wa-as button{flex:0 0 auto;border:0;background:none;padding:.2em 0;font:inherit;font-size:.8rem;color:var(--brass);text-decoration:underline;cursor:pointer}
+.wa-foot{flex:0 0 auto;position:relative;padding:10px 16px 14px;background:var(--paper);border-top:1px solid var(--line);transition:box-shadow .15s}
+.wa-box.more .wa-foot{box-shadow:0 -12px 14px -12px rgba(0,0,0,.28)}   /* there is more to scroll to above the button */
+.wa-err{margin:0 0 8px;font-size:.8rem;color:#b3261e}
+.wa-err:empty{display:none}
+.btn.off{opacity:.5}
+/* contact page: what happened to an enquiry sent straight from the page */
+.sendmsg{margin:0 0 12px;padding:12px 14px;border-radius:10px;font-size:.9rem;line-height:1.5}
+.sendmsg[hidden]{display:none}
+.sendmsg.ok{background:#eef6ee;border:1px solid #9cc19f;color:#1d4a28}
+.sendmsg.bad{background:#fdf1f0;border:1px solid #e3aaa5;color:#8c1d18}
+.sendmsg a{color:inherit}
 @media(max-width:1100px){.has-wa .site-foot{padding-bottom:92px}}   /* keeps the last line of the footer clear of the button */
 @media(max-width:600px){
   .wa-fab{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));height:48px;font-size:.88rem;padding:0 1.1em 0 .95em}
   .wa-fab .l{display:none}.wa-fab .s{display:inline}
   .wa-box{left:12px;right:12px;width:auto;max-width:none;bottom:calc(70px + env(safe-area-inset-bottom,0px));max-height:calc(100vh - 86px);max-height:calc(100dvh - 86px)}
-  .wa-body textarea{font-size:16px}   /* stops phones zooming in when the box is tapped */
+  .wa-body textarea,.wa-f input,.wa-f select{font-size:16px}   /* stops phones zooming in when a box is tapped */
   .has-wa .toast{bottom:72px}
 }
-@media(prefers-reduced-motion:reduce){.wa-box{animation:none}.wa-fab{transition:none}}
+@media(max-height:700px){.wa-hi{display:none}.wa-body textarea{min-height:58px}}   /* short screens: leave more room for the details */
+@media(prefers-reduced-motion:reduce){.wa-box{animation:none}.wa-fab,.wa-foot{transition:none}}
 @media print{.wa-fab,.wa-box{display:none!important}}
 /* admin */
 table.adm{width:100%;border-collapse:collapse;font-size:.84rem;background:#fff}

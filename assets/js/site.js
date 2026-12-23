@@ -39,6 +39,78 @@
         '<text x="0" y="143" font-family="Poppins,Segoe UI,Arial,sans-serif" font-weight="300" font-size="36" textLength="421" lengthAdjust="spacing" fill="' + ink + '">CERAMICS</text></svg>';
     },
     waLink: function (text) { var n = (C.whatsapp || "").replace(/\D/g, ""); return n ? "https://wa.me/" + n + "?text=" + encodeURIComponent(text) : ""; },
+    /* ---------- the customer's own details ----------
+       Asked for before an enquiry can be sent, in the WhatsApp panel and on the contact page. They are kept in this browser
+       only, so they are typed once, and they are written into the message that goes to the sales team.
+       enquiryNeeds in data/site-config.js says which of them must be filled in for WhatsApp and for "Send by email";
+       company and city are always optional. */
+    kinds: ["Home owner", "Architect or designer", "Builder or contractor", "Dealer", "Other"],
+    needs: function (channel) {   // channel: "whatsapp" or "email"; on WhatsApp the email address is optional unless the settings say otherwise
+      var n = C.enquiryNeeds;
+      if (Array.isArray(n)) return n;                                  // one list for both ways of sending
+      if (n && Array.isArray(n[channel])) return n[channel];
+      return channel === "email" ? ["name", "phone", "email", "kind"] : ["name", "phone", "kind"];
+    },
+    who: function () { try { var w = JSON.parse(localStorage.getItem("oods_customer") || "{}"); return w && typeof w === "object" ? w : {}; } catch (e) { return {}; } },
+    setWho: function (w) { try { localStorage.setItem("oods_customer", JSON.stringify(w)); } catch (e) { } },
+    /* the first thing still missing or wrong, as [box, what to tell the customer]; null when the enquiry may be sent */
+    whoGap: function (w, channel) {
+      var need = O.needs(channel || "whatsapp"), v = function (k) { return String(w[k] == null ? "" : w[k]).trim(); };
+      var d = v("phone").replace(/\D/g, "").length, phoneOk = d >= 8 && d <= 15, mailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v("email"));
+      if (need.indexOf("name") >= 0 && v("name").length < 2) return ["name", "Please add your name"];
+      if (v("phone") ? !phoneOk : need.indexOf("phone") >= 0) return ["phone", v("phone") ? "Please check your phone number" : "Please add your phone number"];
+      if (v("email") ? !mailOk : need.indexOf("email") >= 0) return ["email", v("email") ? "Please check your email address" : "Please add your email address"];
+      if (need.indexOf("kind") >= 0 && !v("kind")) return ["kind", "Please choose one under \u201cI am a\u201d"];
+      return null;
+    },
+    /* the details as lines of the message; the labels stay the same everywhere so an enquiry reads the same on WhatsApp and by email */
+    whoLines: function (w) {
+      var L = [], add = function (label, k) { var x = String(w[k] == null ? "" : w[k]).trim(); if (x) L.push(label + ": " + x); };
+      add("Name", "name"); add("Phone", "phone"); add("Email", "email"); add("I am a", "kind"); add("Company", "company"); add("City", "city");
+      return L;
+    },
+    /* ---------- a copy for the sales team ----------
+       When an enquiry is sent, on WhatsApp or by email, a copy goes straight to the sales team's own system too, so it is
+       on record even if the message never leaves the customer's phone. It goes once per press, in the background, and never
+       gets in the way: if it cannot be delivered, WhatsApp and email work exactly as before.
+       "desk" in data/site-config.js is the address it goes to; with that left "" nothing is sent.
+       w: the customer's details; message: what they wrote; codes: the products they asked about; channel: "whatsapp" or "email" */
+    recording: function () { return /^https:\/\//i.test(String(C.desk || "").trim()); },
+    enquiryBody: function (w, message, codes, channel) {
+      var s = function (v, max) { return String(v == null ? "" : v).trim().slice(0, max); }, seen = {};
+      var list = (codes || []).filter(function (c) { if (!c || seen[c]) return false; seen[c] = 1; return true; }).slice(0, 60);
+      return JSON.stringify({ name: s(w.name, 120), phone: s(w.phone, 40), email: s(w.email, 160), kind: s(w.kind, 40), company: s(w.company, 120), city: s(w.city, 80),
+        message: s(message, 3500), products: list.join(", "), channel: channel === "email" ? "email" : "whatsapp",
+        page: s((location.pathname.split("/").pop() || "index.html") + location.search, 120) });
+    },
+    record: function (w, message, codes, channel) {
+      if (!O.recording()) return false;
+      var url = String(C.desk).trim(), body = O.enquiryBody(w, message, codes, channel);
+      /* sent as plain text so the browser sends it at once, without asking the other side first; "keepalive" lets it finish
+         even though WhatsApp is opening over the page */
+      try { fetch(url, { method: "POST", mode: "cors", credentials: "omit", keepalive: true, headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: body }).catch(function () { }); return true; }
+      catch (e) { /* an old browser: try the other way */ }
+      try { return !!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: "text/plain;charset=UTF-8" }))); } catch (e2) { return false; }
+    },
+    /* The same hand-over, but waited for. "Send by email" on the contact page sends the enquiry this way and no other, so
+       the customer is told whether it arrived. Always answers, never throws: {ok: true}, or {ok: false, why, fix} where
+       "why" is in plain words ("" when there is nothing useful to say) and "fix" means the customer can put it right. */
+    send: function (w, message, codes, channel) {
+      if (!O.recording()) return Promise.resolve({ ok: false, why: "" });
+      var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0, done = function (r) { clearTimeout(timer); return r; };
+      try {
+        return fetch(String(C.desk).trim(), { method: "POST", mode: "cors", credentials: "omit", headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body: O.enquiryBody(w, message, codes, channel), signal: ctl ? ctl.signal : undefined })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, said: j && typeof j.error === "string" ? j.error : "", ok: !!(j && j.ok) }; }); })
+          .then(function (x) {
+            if (x.status === 200 && x.ok) return { ok: true };
+            if (x.status === 400 && x.said) return { ok: false, fix: true, why: x.said };   // the sales system's own plain words about something to put right, such as a phone number that does not look right
+            if (x.status === 429) return { ok: false, why: "Too many enquiries have been sent from here in the last few minutes." };
+            return { ok: false, why: "" };
+          })
+          .catch(function () { return { ok: false, why: "" }; }).then(done);
+      } catch (e) { return Promise.resolve(done({ ok: false, why: "" })); }
+    },
     layout: function (active) {
       var links = [["products.html", "Products"], ["visualizer.html", "See it in my room"], ["gallery.html", "Gallery"], ["about.html", "About us"]];
       var h = document.getElementById("head");
@@ -47,7 +119,7 @@
         '<a class="pill" href="contact.html">Contact sales<span class="count" id="enqCount" style="display:none">0</span></a></nav></div></header>';
       var f = document.getElementById("foot");
       if (f) {
-        var contact = [C.phone ? '<li>Phone: <a href="tel:' + esc(C.phone) + '">' + esc(C.phone) + '</a></li>' : "", C.whatsapp ? '<li><a href="' + esc(O.waLink("Hello OODS Ceramics")) + '">WhatsApp us</a></li>' : "", C.email ? '<li><a href="mailto:' + esc(C.email) + '">' + esc(C.email) + '</a></li>' : "", C.address ? '<li>' + esc(C.address) + '</li>' : ""].join("");
+        var contact = [C.phone ? '<li>Phone: <a href="tel:' + esc(C.phone) + '">' + esc(C.phone) + '</a></li>' : "", C.whatsapp ? '<li><a href="contact.html#f" id="waFoot">WhatsApp us</a></li>' : "", C.email ? '<li><a href="mailto:' + esc(C.email) + '">' + esc(C.email) + '</a></li>' : "", C.address ? '<li>' + esc(C.address) + '</li>' : ""].join("");
         f.innerHTML = '<footer class="site-foot"><div class="wrap"><div class="fgrid"><div>' + O.logo(64, true) + '<p style="margin-top:16px;max-width:300px">' + esc(C.tagline || "Luxury tiles for floors and walls.") + '</p></div>' +
           '<div><h4>Explore</h4><ul><li><a href="products.html">All products</a></li><li><a href="visualizer.html">See it in my room</a></li><li><a href="gallery.html">Gallery</a></li></ul></div>' +
           '<div><h4>Company</h4><ul><li><a href="about.html">About us</a></li><li><a href="contact.html">Contact sales</a></li></ul></div>' +
@@ -58,7 +130,8 @@
       O.chat();
     },
     /* Floating "Chat on WhatsApp" button with a small panel. layout() adds it to every page except the contact page,
-       and only when data/site-config.js has a whatsapp number, so there is never a button that leads nowhere. */
+       and only when data/site-config.js has a whatsapp number, so there is never a button that leads nowhere.
+       The customer gives their details first; only then does "Open WhatsApp" lead to WhatsApp. */
     chat: function () {
       var n = (C.whatsapp || "").replace(/\D/g, "");
       if (!n || document.getElementById("waFab")) return;
@@ -76,6 +149,7 @@
         ["Get a quotation", who + "I would like a quotation. Tiles and area to cover: "]
       ];
       var bubble = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M5 4.5h14A2.5 2.5 0 0 1 21.5 7v8a2.5 2.5 0 0 1-2.5 2.5h-8.6L6 21v-3.5H5A2.5 2.5 0 0 1 2.5 15V7A2.5 2.5 0 0 1 5 4.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="8.3" cy="11" r="1.15" fill="currentColor"/><circle cx="12" cy="11" r="1.15" fill="currentColor"/><circle cx="15.7" cy="11" r="1.15" fill="currentColor"/></svg>';
+      var need = O.needs("whatsapp"), opt = function (k) { return need.indexOf(k) < 0 ? " <em>(optional)</em>" : ""; };
       var holder = document.createElement("div");
       holder.innerHTML =
         '<button type="button" class="wa-fab" id="waFab" aria-expanded="false" aria-controls="waBox">' + bubble + '<span class="l">Chat on WhatsApp</span><span class="s">WhatsApp</span></button>' +
@@ -83,27 +157,66 @@
         '<div class="wa-top"><div><strong id="waTitle">' + esc(C.company || "OODS Ceramics") + '</strong><span>Chat with our sales team on WhatsApp</span></div><button type="button" id="waClose" aria-label="Close">&times;</button></div>' +
         '<div class="wa-body"><p class="wa-hi">Hello! How can we help with your tiles?</p>' +
         '<div class="chips" id="waTopics">' + topics.map(function (t, i) { return '<button type="button" data-i="' + i + '"' + (i ? "" : ' class="on"') + '>' + esc(t[0]) + '</button>'; }).join("") + '</div>' +
-        '<label class="sr" for="waMsg">Your message</label><textarea id="waMsg" rows="4"></textarea>' +
+        '<label class="sr" for="waMsg">Your message</label><textarea id="waMsg" rows="3"></textarea>' +
         '<label class="chk" id="waListRow" style="display:none"><input type="checkbox" id="waList" checked><span>Add my enquiry list (<span id="waListN"></span>)</span></label>' +
-        '<a class="btn wa-go" id="waGo" target="_blank" rel="noopener">Open WhatsApp</a>' +
-        '<p class="wa-small">Opens WhatsApp with this message ready to send.</p></div></div>';
+        '<div class="wa-who" id="waWho"><p class="wa-h">Your details, so we can reply</p>' +
+        '<label class="wa-f" id="waFname"><span>Name' + opt("name") + '</span><input id="waName" autocomplete="name"></label>' +
+        '<label class="wa-f" id="waFphone"><span>Phone or WhatsApp' + opt("phone") + '</span><input id="waPhone" type="tel" autocomplete="tel" inputmode="tel"></label>' +
+        '<label class="wa-f wide" id="waFemail"><span>Email' + opt("email") + '</span><input id="waEmail" type="email" autocomplete="email" inputmode="email"></label>' +
+        '<label class="wa-f" id="waFkind"><span>I am a' + opt("kind") + '</span><select id="waKind"><option value="">Choose one</option>' + O.kinds.map(function (k) { return "<option>" + esc(k) + "</option>"; }).join("") + '</select></label>' +
+        '<label class="wa-f" id="waFcompany"><span>Company <em>(optional)</em></span><input id="waCo" autocomplete="organization"></label></div>' +
+        '<p class="wa-as" id="waAs" hidden><span>Sending as <strong id="waAsWho"></strong></span><button type="button" id="waEdit">Change</button></p></div>' +
+        '<div class="wa-foot"><p class="wa-err" id="waErr" role="alert"></p>' +
+        '<a class="btn wa-go off" id="waGo" href="#" target="_blank" rel="noopener">Open WhatsApp</a>' +
+        '<p class="wa-small" id="waSmall"></p></div></div>';
       var fab = holder.firstChild, box = fab.nextSibling;
       document.body.appendChild(fab); document.body.appendChild(box); document.body.classList.add("has-wa");
       var $ = function (id) { return document.getElementById(id); }, msg = $("waMsg"), go = $("waGo");
+      var F = { name: $("waName"), phone: $("waPhone"), email: $("waEmail"), kind: $("waKind"), company: $("waCo") }, keys = Object.keys(F);
+      var saved = O.who(), editing = true;   // details typed on an earlier visit, or on the contact page, are filled in again
+      keys.forEach(function (k) { if (saved[k]) F[k].value = saved[k]; });
       msg.value = topics[0][1];
-      function sync() {   // keeps the link in step with the message and the enquiry list
-        var a = O.enq().map(O.byId).filter(function (x) { return x && !x.hidden; }), t = msg.value.replace(/\s+$/, "");
+      function read() { var w = { city: saved.city || "" }; keys.forEach(function (k) { w[k] = F[k].value.trim(); }); return w; }
+      function mark(gap) { keys.forEach(function (k) { $("waF" + k).classList.toggle("bad", !!gap && gap[0] === k); }); }
+      var body = box.querySelector(".wa-body");
+      function more() { box.classList.toggle("more", body.scrollHeight - body.scrollTop - body.clientHeight > 6); }   // a soft shadow over the button while boxes are still hidden below
+      function view() {   // the boxes show until the details are complete; after that they fold into one line with a "Change" button
+        var w = read(); $("waWho").hidden = !editing; $("waAs").hidden = editing;
+        $("waAsWho").textContent = w.name + (w.phone ? ", " + w.phone : "");
+        more();
+      }
+      function sync() {   // keeps the link in step with the message, the details and the enquiry list; there is no WhatsApp link until the details are in
+        var a = O.enq().map(O.byId).filter(function (x) { return x && !x.hidden; }), t = msg.value.replace(/\s+$/, ""), w = read(), gap = O.whoGap(w, "whatsapp"), who = O.whoLines(w);
         $("waListRow").style.display = a.length ? "" : "none";
         $("waListN").textContent = a.length + (a.length === 1 ? " product" : " products");
+        if (who.length) t += (t ? "\n\n" : "") + who.join("\n");
         if (a.length && $("waList").checked) t += (t ? "\n\n" : "") + "My enquiry list:\n" + a.slice(0, 25).map(function (x) { return "- " + x.id + " " + x.name + (x.size ? " (" + x.size + ")" : ""); }).join("\n") + (a.length > 25 ? "\nand " + (a.length - 25) + " more" : "");
-        go.href = O.waLink(t);
+        go.href = gap ? "#" : O.waLink(t);
+        go.classList.toggle("off", !!gap);   // looks switched off, but still answers a press by saying what is missing
+        $("waSmall").textContent = gap ? "Add your details above to send your message." : "Opens WhatsApp with this message ready to send." + (O.recording() ? " Your details also go to our sales team, so we can follow up." : "");
+        if (!gap) { $("waErr").textContent = ""; mark(null); }
+        more();
+        return gap;
       }
       function open(yes) {
         box.hidden = !yes; fab.setAttribute("aria-expanded", yes ? "true" : "false");
-        if (yes) { sync(); box.focus(); } else fab.focus();
+        if (yes) { editing = !!O.whoGap(read(), "whatsapp"); view(); sync(); more(); box.focus(); } else fab.focus();
       }
+      body.addEventListener("scroll", more); window.addEventListener("resize", function () { if (!box.hidden) more(); });
+      go.onclick = function (e) {
+        var gap = sync();
+        if (gap) { e.preventDefault(); editing = true; view(); $("waErr").textContent = gap[1]; mark(gap); F[gap[0]].focus(); return; }
+        var w = read(); Object.keys(w).forEach(function (k) { saved[k] = w[k]; }); O.setWho(saved);
+        var listed = $("waList").checked ? O.enq().map(O.byId).filter(function (x) { return x && !x.hidden; }).map(function (x) { return x.id; }) : [];
+        O.record(w, msg.value, (p ? [p.id] : []).concat(listed), "whatsapp");   // a copy for the sales team (see record above)
+        setTimeout(function () { editing = false; view(); }, 600);
+      };
+      keys.forEach(function (k) { F[k].oninput = F[k].onchange = sync; });
+      $("waEdit").onclick = function () { editing = true; view(); F.name.focus(); };
       fab.onclick = function () { open(box.hidden); };
       $("waClose").onclick = function () { open(false); };
+      var foot = document.getElementById("waFoot");   // "WhatsApp us" in the footer opens the same panel, so nobody skips the details
+      if (foot) foot.onclick = function (e) { e.preventDefault(); open(true); };
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) open(false); });
       $("waTopics").onclick = function (e) {
         var b = e.target.closest("button"); if (!b) return;
